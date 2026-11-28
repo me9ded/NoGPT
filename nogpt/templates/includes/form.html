@@ -1,0 +1,8 @@
+{# Renders a Django form: non-field errors, then each field as an accessible field group. #}
+{% if form.non_field_errors %}
+  <ul class="errorlist nonfield" role="alert">{% for error in form.non_field_errors %}<li>{{ error }}</li>{% endfor %}</ul>
+{% endif %}
+{% for field in form.hidden_fields %}{{ field }}{% endfor %}
+{% for field in form.visible_fields %}
+  <div class="field">{{ field.as_field_group }}</div>
+{% endfor %}

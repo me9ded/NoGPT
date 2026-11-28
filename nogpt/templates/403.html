@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}Forbidden{% endblock %}
+{% block content %}
+<div class="card">
+  <h1>Access denied</h1>
+  <p>You don't have permission to do that.</p>
+  <p><a href="{% url 'dashboard:landing' %}">Go to NoGPT home</a></p>
+</div>
+{% endblock %}

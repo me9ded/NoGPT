@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{# Renders every django-allauth page (login, signup, password reset, ...) inside the NoGPT layout. #}
+{% block title %}{% block head_title %}{% endblock head_title %}{% endblock title %}
+{% block page %}
+  <div class="card auth-card">
+    {% block content %}{% endblock content %}
+    {% block extra_body %}{% endblock extra_body %}
+  </div>
+{% endblock page %}

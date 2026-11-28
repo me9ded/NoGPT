@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>Dashboard</h1>
+  <a class="button" href="{% url 'comparisons:create' %}">New comparison</a>
+</div>
+
+<div class="grid grid-stats" role="list">
+  <div class="stat" role="listitem"><div class="value">{{ submission_count }}</div><div class="label">Submissions</div></div>
+  <div class="stat" role="listitem"><div class="value">{{ comparison_count }}</div><div class="label">Comparisons</div></div>
+  <div class="stat" role="listitem"><div class="value">{{ failed_count }}</div><div class="label">Failed comparisons</div></div>
+</div>
+
+<section class="card" aria-labelledby="recent-comparisons">
+  <div class="page-head"><h2 id="recent-comparisons">Recent comparisons</h2><a href="{% url 'comparisons:list' %}">View all</a></div>
+  {% if recent_comparisons %}
+    {% include "includes/comparison_rows.html" with comparisons=recent_comparisons %}
+  {% else %}
+    <div class="empty"><p>No comparisons yet.</p><a class="button" href="{% url 'comparisons:create' %}">Run your first comparison</a></div>
+  {% endif %}
+</section>
+
+<section class="card" aria-labelledby="recent-submissions">
+  <div class="page-head"><h2 id="recent-submissions">Recent submissions</h2><a href="{% url 'submissions:list' %}">View all</a></div>
+  {% if recent_submissions %}
+    <ul>
+      {% for s in recent_submissions %}
+        <li><a href="{{ s.get_absolute_url }}">{{ s.title }}</a> <span class="muted">· {{ s.language.name }} · {{ s.get_kind_display }}</span></li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <div class="empty"><p>No submissions yet.</p><a class="button secondary" href="{% url 'submissions:create' %}">Add a submission</a></div>
+  {% endif %}
+</section>
+{% endblock %}

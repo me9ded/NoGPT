@@ -1,0 +1,4 @@
+Django==5.2.19
+django-allauth[socialaccount]==65.23.0
+Pygments==2.21.0
+python-dotenv==1.2.4

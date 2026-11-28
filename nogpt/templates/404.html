@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}Not found{% endblock %}
+{% block content %}
+<div class="card">
+  <h1>Page not found</h1>
+  <p>The page doesn't exist, or you don't have access to it.</p>
+  <p><a href="{% url 'dashboard:landing' %}">Go to NoGPT home</a></p>
+</div>
+{% endblock %}

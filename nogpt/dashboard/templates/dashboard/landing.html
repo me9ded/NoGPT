@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}Compare code, see what's similar{% endblock %}
+{% block content %}
+<section class="card">
+  <h1>Compare code and understand what's really similar.</h1>
+  <p class="lead">NoGPT compares a piece of code with reference code, such as an AI-generated solution. It shows the shared blocks and the differences, and explains every score.</p>
+  <div class="actions">
+    <a class="button" href="{% url 'account_signup' %}">Create a free account</a>
+    <a class="button secondary" href="{% url 'account_login' %}">Log in</a>
+  </div>
+</section>
+<section class="grid grid-2" aria-label="Features">
+  <div class="card">
+    <h2>Four independent signals</h2>
+    <p>Lexical tokens, normalized tokens (renamed variables still match), MOSS-style fingerprints and, for Python, syntax-tree structure.</p>
+  </div>
+  <div class="card">
+    <h2>Honest classifications</h2>
+    <p>Results are labelled as exact, structural, similar logic, superficial or distinct. NoGPT never claims that code was written by AI.</p>
+  </div>
+  <div class="card">
+    <h2>Side-by-side diff</h2>
+    <p>Matching blocks are highlighted line by line, so you can judge the evidence yourself.</p>
+  </div>
+  <div class="card">
+    <h2>Private by default</h2>
+    <p>Your submissions and results are visible only to you.</p>
+  </div>
+</section>
+{% endblock %}

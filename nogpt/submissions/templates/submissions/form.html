@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}Add submission{% endblock %}
+{% block content %}
+<h1>Add submission</h1>
+<form method="post" class="card" novalidate>
+  {% csrf_token %}
+  {% include "includes/form.html" %}
+  <div class="actions">
+    <button type="submit" data-loading-text="Saving…">Save submission</button>
+    <a href="{% url 'submissions:list' %}">Cancel</a>
+  </div>
+</form>
+{% endblock %}
