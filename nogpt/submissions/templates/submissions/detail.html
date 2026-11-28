@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}{{ submission.title }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>{{ submission.title }}</h1>
+  <div class="actions">
+    <a class="button" href="{% url 'comparisons:create' %}?submission_{% if submission.kind == 'reference' %}a{% else %}b{% endif %}={{ submission.pk }}">Compare…</a>
+    <a class="button secondary" href="{% url 'submissions:delete' submission.pk %}">Delete</a>
+  </div>
+</div>
+<div class="card">
+  <dl class="meta">
+    <dt>Language</dt><dd>{{ submission.language.name }}</dd>
+    <dt>Type</dt><dd>{{ submission.get_kind_display }}</dd>
+    <dt>Lines</dt><dd>{{ submission.line_count }}</dd>
+    <dt>Created</dt><dd><time datetime="{{ submission.created_at|date:'c' }}">{{ submission.created_at|date:"M j, Y H:i" }}</time></dd>
+    <dt>SHA-256</dt><dd><code>{{ submission.sha256|truncatechars:20 }}</code></dd>
+  </dl>
+  <pre class="code" tabindex="0" aria-label="Source code"><code>{{ submission.code }}</code></pre>
+</div>
+<section class="card" aria-labelledby="used-in">
+  <h2 id="used-in">Comparisons using this submission</h2>
+  {% if comparisons %}
+    {% include "includes/comparison_rows.html" %}
+  {% else %}
+    <p class="muted">Not used in any comparison yet.</p>
+  {% endif %}
+</section>
+{% endblock %}

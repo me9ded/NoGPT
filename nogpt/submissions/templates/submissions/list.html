@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}Submissions{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>Submissions</h1>
+  <a class="button" href="{% url 'submissions:create' %}">Add submission</a>
+</div>
+<div class="card">
+  {% if submissions %}
+    <div class="table-wrap">
+    <table class="data">
+      <thead><tr><th scope="col">Title</th><th scope="col">Language</th><th scope="col">Type</th><th scope="col">Lines</th><th scope="col">Created</th></tr></thead>
+      <tbody>
+      {% for s in submissions %}
+        <tr>
+          <td><a href="{{ s.get_absolute_url }}">{{ s.title }}</a></td>
+          <td>{{ s.language.name }}</td>
+          <td>{{ s.get_kind_display }}</td>
+          <td>{{ s.line_count }}</td>
+          <td><time datetime="{{ s.created_at|date:'c' }}">{{ s.created_at|date:"M j, Y" }}</time></td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    </div>
+    {% include "includes/pagination.html" %}
+  {% else %}
+    <div class="empty"><p>You haven't saved any code yet.</p><a class="button" href="{% url 'submissions:create' %}">Add a submission</a></div>
+  {% endif %}
+</div>
+{% endblock %}

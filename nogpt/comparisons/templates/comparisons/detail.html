@@ -1,0 +1,130 @@
+{% extends "base.html" %}
+{% block title %}{{ comparison.submission_a.title }} vs {{ comparison.submission_b.title }}{% endblock %}
+{% block content %}
+{% with a=comparison.submission_a b=comparison.submission_b %}
+<div class="page-head">
+  <div>
+    <h1>{{ a.title }} <span class="muted">vs</span> {{ b.title }}</h1>
+    <p class="muted">
+      <a href="{{ a.get_absolute_url }}">A: {{ a.title }}</a> · <a href="{{ b.get_absolute_url }}">B: {{ b.title }}</a> ·
+      {{ a.language.name }} · <time datetime="{{ comparison.created_at|date:'c' }}">{{ comparison.created_at|date:"M j, Y H:i" }}</time>
+      {% if comparison.engine_version %}· engine v{{ comparison.engine_version }}{% endif %}
+    </p>
+  </div>
+  <div class="actions">
+    <a class="button secondary" href="{% url 'comparisons:create' %}?submission_a={{ a.pk }}&amp;submission_b={{ b.pk }}">Run again</a>
+    <a class="button secondary" href="{% url 'comparisons:delete' comparison.pk %}">Delete</a>
+  </div>
+</div>
+
+{% if comparison.status == "failed" %}
+  <div class="notice error" role="alert">
+    <h2>Comparison failed</h2>
+    <p>{{ comparison.error_message }}</p>
+    <p><a href="{% url 'comparisons:create' %}">Try another comparison</a></p>
+  </div>
+{% elif comparison.status == "pending" or not result %}
+  <div class="notice warning" role="status"><p>This comparison is still pending. Reload the page in a moment.</p></div>
+{% else %}
+
+<section class="card" aria-labelledby="summary-heading">
+  <h2 id="summary-heading" class="visually-hidden">Summary</h2>
+  <div class="score-head">
+    <div>
+      <div class="score-value">{{ result.percent }}%</div>
+      <div class="muted">overall similarity</div>
+    </div>
+    <div class="score-meter">
+      <span class="badge {{ result.classification }}">{{ result.get_classification_display }}</span>
+      <meter min="0" max="100" low="40" high="85" optimum="0" value="{{ result.percent }}" aria-label="Overall similarity {{ result.percent }} percent">{{ result.percent }}%</meter>
+    </div>
+  </div>
+  <p>{{ result.summary }}</p>
+  {% for warning in result.warnings %}
+    <div class="notice warning"><p>{{ warning }}</p></div>
+  {% endfor %}
+  <p class="muted"><strong>Important:</strong> Similarity scores describe how alike two pieces of code are. They do not prove that either was written by an AI or copied. Short programs, standard algorithms, course templates and common idioms naturally look alike.</p>
+</section>
+
+<section class="card" aria-labelledby="metrics-heading">
+  <h2 id="metrics-heading">How the score was calculated</h2>
+  <div class="table-wrap">
+  <table class="data">
+    <thead><tr><th scope="col">Metric</th><th scope="col">Score</th><th scope="col">Weight</th><th scope="col">What it measures</th></tr></thead>
+    <tbody>
+    {% for m in metrics %}
+      <tr>
+        <th scope="row">{{ m.label }}</th>
+        <td class="metric-score">{% if m.available %}{{ m.percent }}%{% else %}<span class="muted">n/a</span>{% endif %}</td>
+        <td class="metric-score">{% if m.available %}{{ m.weight|floatformat:2 }}{% else %}—{% endif %}</td>
+        <td>
+          {{ m.explanation }}
+          {% if m.name == "fingerprint" and m.details %}<br><span class="muted">{{ m.details.shared }} shared of {{ m.details.a_fingerprints }} / {{ m.details.b_fingerprints }} fingerprints.</span>{% endif %}
+          {% if m.name == "structural" and m.details.a_features %}
+            <details>
+              <summary>Structure details</summary>
+              <table class="data">
+                <thead><tr><th scope="col">Construct</th><th scope="col">A</th><th scope="col">B</th></tr></thead>
+                <tbody>
+                {% for label, count_a, count_b in m.feature_rows %}
+                  <tr><td>{{ label }}</td><td>{{ count_a }}</td><td>{{ count_b }}</td></tr>
+                {% endfor %}
+                </tbody>
+              </table>
+            </details>
+          {% endif %}
+        </td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  <p class="muted">{{ result.score_method }} Token counts: A {{ result.token_counts.a }}, B {{ result.token_counts.b }}.</p>
+</section>
+
+<section class="card" aria-labelledby="matches-heading">
+  <h2 id="matches-heading">Matching blocks</h2>
+  {% if result.matches %}
+    <p class="muted">Runs of at least {{ min_match_tokens }} identical tokens after names and literals are normalized.</p>
+    <div class="table-wrap">
+    <table class="data">
+      <thead><tr><th scope="col">#</th><th scope="col">Lines in A</th><th scope="col">Lines in B</th><th scope="col">Tokens</th></tr></thead>
+      <tbody>
+      {% for block in result.matches %}
+        <tr><td>{{ forloop.counter }}</td><td>{{ block.a_start_line }}–{{ block.a_end_line }}</td><td>{{ block.b_start_line }}–{{ block.b_end_line }}</td><td>{{ block.token_count }}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    </div>
+  {% else %}
+    <p class="muted">No shared runs of {{ min_match_tokens }} or more tokens were found.</p>
+  {% endif %}
+</section>
+
+<section class="card" aria-labelledby="diff-heading">
+  <h2 id="diff-heading">Side-by-side comparison</h2>
+  <div class="legend" aria-hidden="true">
+    <span><span class="swatch del"></span>Only in A / changed</span>
+    <span><span class="swatch ins"></span>Only in B / changed</span>
+    <span><span class="swatch match"></span>Part of a matching block</span>
+  </div>
+  <div class="diff-wrap" tabindex="0" role="region" aria-label="Side-by-side diff">
+    <table class="diff">
+      <colgroup><col class="num"><col><col class="num"><col></colgroup>
+      <thead><tr><th colspan="2" scope="colgroup">A: {{ a.title }}</th><th colspan="2" scope="colgroup">B: {{ b.title }}</th></tr></thead>
+      <tbody>
+      {% for row in result.diff %}
+        <tr>
+          <td class="num">{{ row.a_line|default_if_none:"" }}</td>
+          <td class="{% if row.tag == 'replace' or row.tag == 'delete' %}del{% endif %}{% if row.a_in_match %} match{% endif %}">{{ row.a_text }}</td>
+          <td class="num">{{ row.b_line|default_if_none:"" }}</td>
+          <td class="{% if row.tag == 'replace' or row.tag == 'insert' %}ins{% endif %}{% if row.b_in_match %} match{% endif %}">{{ row.b_text }}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endif %}
+{% endwith %}
+{% endblock %}

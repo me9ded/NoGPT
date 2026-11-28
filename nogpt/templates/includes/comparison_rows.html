@@ -1,0 +1,21 @@
+<div class="table-wrap">
+<table class="data">
+  <thead><tr><th scope="col">Comparison</th><th scope="col">Result</th><th scope="col">Score</th><th scope="col">Date</th></tr></thead>
+  <tbody>
+  {% for c in comparisons %}
+    <tr>
+      <td><a href="{{ c.get_absolute_url }}">{{ c.submission_a.title }} <span class="muted">vs</span> {{ c.submission_b.title }}</a></td>
+      <td>
+        {% if c.status == "completed" and c.result %}
+          <span class="badge {{ c.result.classification }}">{{ c.result.get_classification_display }}</span>
+        {% else %}
+          <span class="badge {{ c.status }}">{{ c.get_status_display }}</span>
+        {% endif %}
+      </td>
+      <td class="metric-score">{% if c.result %}{{ c.result.percent }}%{% else %}—{% endif %}</td>
+      <td><time datetime="{{ c.created_at|date:'c' }}">{{ c.created_at|date:"M j, Y H:i" }}</time></td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>

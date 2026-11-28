@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Results{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>Comparison results</h1>
+  <a class="button" href="{% url 'comparisons:create' %}">New comparison</a>
+</div>
+<div class="card">
+  {% if comparisons %}
+    {% include "includes/comparison_rows.html" %}
+    {% include "includes/pagination.html" %}
+  {% else %}
+    <div class="empty"><p>No comparisons yet.</p><a class="button" href="{% url 'comparisons:create' %}">Run your first comparison</a></div>
+  {% endif %}
+</div>
+{% endblock %}

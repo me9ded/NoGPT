@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}New comparison{% endblock %}
+{% block content %}
+<h1>New comparison</h1>
+<p class="lead">Compare reference code (for example, a solution from an AI assistant) with the code you want to check. Comparisons usually take less than a second.</p>
+
+<div class="tabs" role="tablist" aria-label="Comparison input" data-tabs hidden>
+  <button type="button" role="tab" id="tab-paste" aria-controls="panel-paste" aria-selected="{% if mode == 'paste' %}true{% else %}false{% endif %}" class="secondary">Paste code</button>
+  <button type="button" role="tab" id="tab-existing" aria-controls="panel-existing" aria-selected="{% if mode == 'existing' %}true{% else %}false{% endif %}" class="secondary">Use saved submissions</button>
+</div>
+
+<section id="panel-paste" role="tabpanel" aria-labelledby="tab-paste">
+  <form method="post" class="card" novalidate>
+    {% csrf_token %}
+    <input type="hidden" name="mode" value="paste">
+    <h2>Paste code</h2>
+    {% with form=paste_form %}
+      {% if form.non_field_errors %}<ul class="errorlist nonfield" role="alert">{% for e in form.non_field_errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+      <div class="field">{{ form.language.as_field_group }}</div>
+      <div class="grid grid-2">
+        <div>
+          <div class="field">{{ form.reference_title.as_field_group }}</div>
+          <div class="field">{{ form.reference_code.as_field_group }}</div>
+        </div>
+        <div>
+          <div class="field">{{ form.candidate_title.as_field_group }}</div>
+          <div class="field">{{ form.candidate_code.as_field_group }}</div>
+        </div>
+      </div>
+    {% endwith %}
+    <p class="muted">Both snippets are saved to your submissions so that you can compare them again later.</p>
+    <div class="actions"><button type="submit" data-loading-text="Comparing…">Compare</button></div>
+  </form>
+</section>
+
+<section id="panel-existing" role="tabpanel" aria-labelledby="tab-existing">
+  <form method="post" class="card" novalidate>
+    {% csrf_token %}
+    <input type="hidden" name="mode" value="existing">
+    <h2>Use saved submissions</h2>
+    {% if has_submissions %}
+      {% include "includes/form.html" with form=existing_form %}
+      <div class="actions"><button type="submit" data-loading-text="Comparing…">Compare</button></div>
+    {% else %}
+      <div class="empty"><p>You have no saved submissions yet.</p><a href="{% url 'submissions:create' %}">Add a submission</a></div>
+    {% endif %}
+  </form>
+</section>
+{% endblock %}
