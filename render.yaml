@@ -1,0 +1,53 @@
+# Render Blueprint: https://render.com/docs/blueprint-spec
+# Creates the NoGPT web service and a PostgreSQL database.
+services:
+  - type: web
+    name: nogpt
+    runtime: python
+    plan: free
+    branch: master
+    rootDir: .
+    buildCommand: >-
+      pip install -r requirements.txt &&
+      python nogpt/manage.py collectstatic --noinput
+    # Free instances have no pre-deploy step, so migrations run at start-up.
+    startCommand: >-
+      python nogpt/manage.py migrate --noinput &&
+      gunicorn nogpt.wsgi --chdir nogpt --bind 0.0.0.0:$PORT --workers 2 --timeout 60
+    envVars:
+      - key: DJANGO_SECRET_KEY
+        generateValue: true
+      - key: DJANGO_DEBUG
+        value: "false"
+      # Render terminates TLS and sets X-Forwarded-Proto.
+      - key: SECURE_PROXY_SSL_HEADER
+        value: "true"
+      - key: DB_ENGINE
+        value: postgresql
+      - key: DB_HOST
+        fromDatabase: {name: nogpt-db, property: host}
+      - key: DB_PORT
+        fromDatabase: {name: nogpt-db, property: port}
+      - key: DB_NAME
+        fromDatabase: {name: nogpt-db, property: database}
+      - key: DB_USER
+        fromDatabase: {name: nogpt-db, property: user}
+      - key: DB_PASSWORD
+        fromDatabase: {name: nogpt-db, property: password}
+      # No SMTP yet: verification is off and emails are discarded (not logged,
+      # so password-reset links never end up in logs). Set EMAIL_* and switch
+      # EMAIL_BACKEND to smtp to enable password reset.
+      - key: ACCOUNT_EMAIL_VERIFICATION
+        value: none
+      - key: EMAIL_BACKEND
+        value: django.core.mail.backends.dummy.EmailBackend
+      # Optional: set in the dashboard to enable Google sign-in.
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      - key: GOOGLE_CLIENT_SECRET
+        sync: false
+
+databases:
+  - name: nogpt-db
+    plan: free
+    databaseName: nogpt

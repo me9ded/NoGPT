@@ -230,6 +230,31 @@ validation, persistence and HTML escaping.
 
 ## Production deployment
 
+### Render (one-click blueprint)
+
+`render.yaml` defines a free web service plus a free PostgreSQL database.
+
+1. In the Render dashboard choose **New → Blueprint** and select this repository (branch `master`).
+2. Click **Apply**. Render generates `DJANGO_SECRET_KEY` itself, and you can
+   leave `GOOGLE_CLIENT_ID`/`GOOGLE_CLIENT_SECRET` empty.
+3. The build installs the requirements and runs `collectstatic`. Each start
+   runs `migrate` and then gunicorn. The site is served at
+   `https://<service>.onrender.com`. `RENDER_EXTERNAL_HOSTNAME` is added to
+   `ALLOWED_HOSTS` and `CSRF_TRUSTED_ORIGINS` automatically.
+
+Notes for the free tier:
+- The service sleeps when idle; the first request after a pause takes about a minute.
+- Render's free PostgreSQL databases expire 30 days after creation unless upgraded.
+- **Email is disabled** (`EMAIL_BACKEND=dummy`, verification `none`), so
+  password-reset emails are not sent. To enable them, set
+  `EMAIL_BACKEND=django.core.mail.backends.smtp.EmailBackend` and the `EMAIL_*`
+  and `DEFAULT_FROM_EMAIL` variables.
+- For Google sign-in, set the two Google variables and add
+  `https://<service>.onrender.com/accounts/google/login/callback/` as an
+  authorized redirect URI.
+
+### Any other host
+
 1. Set `DJANGO_DEBUG=false`, a long random `DJANGO_SECRET_KEY`,
    `DJANGO_ALLOWED_HOSTS` and `DJANGO_CSRF_TRUSTED_ORIGINS`.
 2. Serve the app over HTTPS. The secure-cookie, SSL-redirect and HSTS

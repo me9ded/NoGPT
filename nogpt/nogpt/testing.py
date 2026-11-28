@@ -17,6 +17,11 @@ test_settings = override_settings(
     EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend",
     ACCOUNT_RATE_LIMITS=False,
     ACCOUNT_EMAIL_VERIFICATION="optional",
+    # Tests don't run collectstatic, so never require the static manifest.
+    STORAGES={
+        "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
+        "staticfiles": {"BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"},
+    },
 )
 
 
