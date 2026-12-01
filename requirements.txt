@@ -2,3 +2,7 @@ Django==5.2.19
 django-allauth[socialaccount]==65.23.0
 Pygments==2.21.0
 python-dotenv==1.2.4
+# Production serving
+gunicorn==27.0.1
+whitenoise==6.12.0
+psycopg[binary]==3.3.9
