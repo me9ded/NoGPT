@@ -1,9 +1,14 @@
+import hashlib
+
+from django.core.exceptions import ValidationError
 from django.test import TestCase, override_settings
 from django.urls import reverse
 
+from comparisons.models import Comparison
 from nogpt.testing import make_user, test_settings
 
-from .models import Language, Submission
+from .forms import SubmissionForm
+from .models import Language, Submission, validate_code
 
 
 def python():
@@ -120,3 +125,107 @@ class LanguageSeedTests(TestCase):
         from comparisons.engine import LANGUAGES
 
         self.assertEqual(set(Language.objects.values_list("slug", flat=True)), set(LANGUAGES))
+
+
+class ValidateCodeTests(TestCase):
+    def assertInvalid(self, code, error_code):
+        with self.assertRaises(ValidationError) as ctx:
+            validate_code(code)
+        self.assertEqual(ctx.exception.code, error_code)
+
+    def test_empty_and_none_are_rejected(self):
+        self.assertInvalid("", "empty")
+        self.assertInvalid(None, "empty")
+
+    def test_null_bytes_are_rejected(self):
+        self.assertInvalid("x = 1\x00\n", "binary")
+
+    @override_settings(NOGPT_MAX_SUBMISSION_CHARS=10, NOGPT_MAX_SUBMISSION_LINES=1000)
+    def test_char_limit_boundary(self):
+        validate_code("x" * 10)
+        self.assertInvalid("x" * 11, "too_long")
+
+    @override_settings(NOGPT_MAX_SUBMISSION_CHARS=1000, NOGPT_MAX_SUBMISSION_LINES=3)
+    def test_line_limit_boundary(self):
+        validate_code("a\nb\nc")
+        self.assertInvalid("a\nb\nc\nd", "too_many_lines")
+
+
+class SubmissionModelTests(TestCase):
+    def setUp(self):
+        self.user = make_user("alice@example.com")
+
+    def create(self, code="x = 1\n", title="t"):
+        return Submission.objects.create(owner=self.user, title=title, language=python(), code=code)
+
+    def test_sha256_matches_normalized_code(self):
+        submission = self.create(code="x = 1\r\n")
+        self.assertEqual(submission.sha256, hashlib.sha256(b"x = 1\n").hexdigest())
+
+    def test_sha256_is_recomputed_on_change(self):
+        submission = self.create()
+        original = submission.sha256
+        submission.code = "x = 2\n"
+        submission.save()
+        self.assertNotEqual(submission.sha256, original)
+
+    def test_identical_code_has_identical_hash(self):
+        self.assertEqual(self.create().sha256, self.create().sha256)
+
+    def test_line_count_and_str(self):
+        submission = self.create(code="a\nb\nc", title="Homework")
+        self.assertEqual(submission.line_count, 3)
+        self.assertEqual(str(submission), "Homework")
+
+    def test_clean_rejects_inactive_language(self):
+        java = Language.objects.get(slug="java")
+        java.is_active = False
+        java.save()
+        submission = Submission(owner=self.user, title="t", language=java, code="int x;")
+        with self.assertRaises(ValidationError) as ctx:
+            submission.clean()
+        self.assertIn("language", ctx.exception.message_dict)
+
+
+class SubmissionFormTests(TestCase):
+    def test_inactive_languages_are_not_offered(self):
+        Language.objects.filter(slug="java").update(is_active=False)
+        slugs = set(SubmissionForm().fields["language"].queryset.values_list("slug", flat=True))
+        self.assertNotIn("java", slugs)
+        self.assertIn("python", slugs)
+
+    def test_code_whitespace_is_preserved(self):
+        form = SubmissionForm(
+            {"title": "t", "language": python().pk, "kind": "candidate", "code": "\n    x = 1\n\n"}
+        )
+        self.assertTrue(form.is_valid(), form.errors)
+        self.assertEqual(form.cleaned_data["code"], "\n    x = 1\n\n")
+
+
+@test_settings
+class SubmissionListDetailTests(TestCase):
+    def setUp(self):
+        self.user = make_user("alice@example.com")
+        self.client.force_login(self.user)
+
+    def create(self, title, code):
+        return Submission.objects.create(owner=self.user, title=title, language=python(), code=code)
+
+    def test_list_is_paginated(self):
+        for i in range(25):
+            self.create(f"s{i}", f"x = {i}\n")
+        url = reverse("submissions:list")
+        first = self.client.get(url)
+        self.assertEqual(len(first.context["submissions"]), 20)
+        self.assertTrue(first.context["is_paginated"])
+        second = self.client.get(url, {"page": 2})
+        self.assertEqual(len(second.context["submissions"]), 5)
+
+    def test_detail_lists_related_comparisons(self):
+        a = self.create("A", "a = 1\n")
+        b = self.create("B", "b = 2\n")
+        c = self.create("C", "c = 3\n")
+        related = Comparison.objects.create(owner=self.user, submission_a=b, submission_b=a)
+        Comparison.objects.create(owner=self.user, submission_a=b, submission_b=c)
+        response = self.client.get(a.get_absolute_url())
+        self.assertEqual(list(response.context["comparisons"]), [related])

@@ -142,3 +142,11 @@ class SecurityHeaderTests(TestCase):
         self.assertEqual(response["X-Frame-Options"], "DENY")
         self.assertEqual(response["X-Content-Type-Options"], "nosniff")
         self.assertEqual(response["Referrer-Policy"], "same-origin")
+
+
+class UserModelTests(TestCase):
+    def test_str_is_email(self):
+        self.assertEqual(str(make_user("dave@example.com")), "dave@example.com")
+
+    def test_str_falls_back_to_username(self):
+        self.assertEqual(str(User(username="erin", email="")), "erin")
